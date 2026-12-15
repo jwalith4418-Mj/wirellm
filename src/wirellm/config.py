@@ -25,6 +25,9 @@ DEFAULT_ENGINE_PRESETS: tuple[EnginePreset, ...] = (
     EnginePreset(name="lmstudio", engine_type="openai_compatible", port=1234),
     EnginePreset(name="llamacpp", engine_type="openai_compatible", port=8080),
     EnginePreset(name="vllm", engine_type="openai_compatible", port=8000),
+    EnginePreset(name="sglang", engine_type="openai_compatible", port=30000),
+    EnginePreset(name="tabbyapi", engine_type="openai_compatible", port=5000),
+    EnginePreset(name="localai", engine_type="openai_compatible", port=8080),
     EnginePreset(name="mlx", engine_type="openai_compatible", port=8081),
 )
 

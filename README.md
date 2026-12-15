@@ -23,7 +23,7 @@ Running coding agents (`Claude Code`, `Cursor`, `Cline`, `Gemini CLI`) against l
 
 **WireLLM** solves this in a single lightweight command (`uvx wirellm`):
 
-- **Zero-Config Local Discovery** — Automatically scans Ollama (`11434`), LM Studio (`1234`), llama.cpp (`8080`), vLLM (`8000`), and MLX (`8081`).
+- **Zero-Config Local Discovery** — Automatically scans Ollama (`11434`), LM Studio (`1234`), llama.cpp (`8080`), vLLM (`8000`), MLX (8081), SGLang (30000), TabbyAPI (5000), and LocalAI (8080). LocalAI and llama.cpp share a default port and may both list the same server. Configure distinct backend URLs when running both.
 - **Full Multi-Protocol Bridge** — Translates **Anthropic Messages API** (including `tools`, `tool_use`/`tool_result`, `thinking` blocks, and stateful SSE streaming) and **Gemini REST API** (`:generateContent` & `:streamGenerateContent`) to any OpenAI-compatible backend.
 - **Local-First + Cloud Fallback** — Map aliases like `claude-sonnet-4-20250514` or `gpt-4o` to a local model with automatic sync & streaming failover to OpenRouter / OpenAI / Anthropic when the local server is offline or returns `5xx`.
 - **Built-in DevTools Traffic Inspector** — Filter by protocol, errors, or tool calls; inspect structured conversations, reasoning blocks, TTFT, and `tok/s`; export any captured request as `cURL`.
