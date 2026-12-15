@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>WireLLM — Local AI Gateway &amp; DevTools Inspector</title>
+<style>
+:root{
+  --bg:#090d16;--bg2:#0e1422;--card:#111827;--card2:#182235;
+  --bd:#243147;--bd2:#334563;--fg:#e5edf8;--muted:#8a9cb8;
+  --acc:#38bdf8;--acc2:#818cf8;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--bd);background:rgba(17,24,39,.92);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.2px}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 0 12px var(--acc)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:none;border:1px solid transparent;color:var(--muted);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:.15s}
+.tab:hover{color:var(--fg);background:var(--card2)}
+.tab.active{background:var(--card2);color:var(--fg);border-color:var(--bd2)}
+main{max-width:1240px;margin:0 auto;padding:22px}
+.sec{display:none}.sec.active{display:block}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px}
+.mt{margin-top:14px}.mb{margin-bottom:12px}
+.kpi-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.kpi-val{font-size:24px;font-weight:700;margin:6px 0 2px;font-family:var(--mono)}
+.kpi-sub{font-size:12px;color:var(--muted)}
+.btn{background:var(--acc);color:#04101d;border:none;border-radius:8px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{filter:brightness(1.08)}
+.btn-g{background:var(--card2);color:var(--fg);border:1px solid var(--bd)}.btn-g:hover{border-color:var(--bd2)}
+.btn-d{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
+.btn-sm{padding:4px 10px;font-size:12px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-family:var(--mono);font-weight:600}
+.b-ok{background:rgba(34,197,94,.16);color:#86efac}
+.b-off{background:rgba(148,163,184,.16);color:var(--muted)}
+.b-err{background:rgba(239,68,68,.18);color:#fca5a5}
+.b-acc{background:rgba(56,189,248,.16);color:#7dd3fc}
+.b-warn{background:rgba(245,158,11,.18);color:#fcd34d}
+.b-purp{background:rgba(129,140,248,.18);color:#c7d2fe}
+.snippet-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.snippet-box{position:relative;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:12px 14px;font-family:var(--mono);font-size:12.5px;white-space:pre-wrap;word-break:break-all;color:#cbd5e1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+tbody tr.clickable{cursor:pointer;transition:.1s}
+tbody tr.clickable:hover{background:rgba(56,189,248,.06)}
+tbody tr.selected{background:rgba(56,189,248,.12)}
+pre,.out{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:12px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12.5px;min-height:100px;max-height:360px;overflow:auto;margin:0}
+.msg-block{border:1px solid var(--bd);border-radius:8px;padding:10px 12px;background:var(--bg2);margin-bottom:8px}
+.msg-role{font-size:11px;font-family:var(--mono);text-transform:uppercase;color:var(--acc);font-weight:700;margin-bottom:4px}
+.msg-text{font-size:13px;white-space:pre-wrap;word-break:break-word}
+.tool-card{border:1px solid rgba(129,140,248,.35);background:rgba(129,140,248,.08);border-radius:8px;padding:8px 10px;margin-top:6px;font-family:var(--mono);font-size:12px}
+.diff-box{border:1px solid var(--bd2);border-radius:10px;padding:14px;background:var(--bg2)}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--card2);border:1px solid var(--acc);color:var(--fg);padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;z-index:50}
+.auth-bar{display:none;background:rgba(245,158,11,.12);border-bottom:1px solid rgba(245,158,11,.35);padding:10px 24px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="authBar" class="auth-bar">
+  <div class="flex between" style="max-width:1240px;margin:0 auto">
+    <span>当前网关已开启 API Key 鉴权，请输入 Key 以加载面板与抓包数据：</span>
+    <div class="flex">
+      <input id="authInput" type="password" placeholder="输入 WIRELLM_API_KEY" style="width:240px">
+      <button class="btn btn-sm" id="btnSaveKey">保存</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <span class="logo-dot"></span>
+    <span>WireLLM</span>
+    <span class="badge b-acc" id="verBadge">v0.1.0</span>
+  </div>
+  <nav>
+    <button class="tab active" data-tab="ov">总览与接入</button>
+    <button class="tab" data-tab="tr">抓包与回放</button>
+    <button class="tab" data-tab="pg">多协议调试</button>
+    <button class="tab" data-tab="rt">路由与兜底</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 1. Overview -->
+  <section id="s-ov" class="sec active">
+    <div class="grid g4">
+      <div class="card">
+        <div class="kpi-label">在线引擎</div>
+        <div class="kpi-val" id="kOnline">0 / 0</div>
+        <div class="kpi-sub" id="kModels">0 个可用模型</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">累计请求</div>
+        <div class="kpi-val" id="kTotal">0</div>
+        <div class="kpi-sub" id="kErrors">0 次报错</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">平均延迟 / TTFT</div>
+        <div class="kpi-val" id="kLat">0 ms</div>
+        <div class="kpi-sub" id="kTtft">TTFT 0 ms</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">平均生成速度</div>
+        <div class="kpi-val" id="kTps">0 tok/s</div>
+        <div class="kpi-sub" id="kTokens">0 tokens</div>
+      </div>
+    </div>
+
+    <div class="card mt">
+      <div class="flex between mb">
+        <b>一键接入主流 AI 客户端</b>
+        <button class="btn btn-g btn-sm" id="btnCopySnippet">复制当前命令</button>
+      </div>
+      <div class="snippet-tabs">
+        <button class="btn btn-sm btn-g sn-tab" data-sn="claude">Claude Code</button>
+        <button class="btn btn-sm btn-g sn-tab" data-sn="cursor">Cursor / Cline</button>
+        <button class="btn btn-sm btn-g sn-tab" data-sn="openai">OpenAI SDK</button>
+        <button class="btn btn-sm btn-g sn-tab" data-sn="gemini">Gemini CLI / SDK</button>
+      </div>
+      <div class="snippet-box" id="snippetBox"></div>
+    </div>
+
+    <div class="grid g2 mt">
+      <div class="card">
+        <div class="flex between mb">
+          <b>已发现引擎与节点</b>
+          <button class="btn btn-sm" id="btnScan">重新扫描</button>
+        </div>
+        <div id="beList" class="grid"></div>
+      </div>
+      <div class="card">
+        <div class="mb"><b>添加自定义 / 云端兜底节点</b></div>
+        <div class="row">
+          <input id="bn" placeholder="节点名 如 openrouter / my-vllm">
+          <select id="bt">
+            <option value="openai_compatible">OpenAI 兼容（vLLM / LM Studio / 云端）</option>
+            <option value="ollama">Ollama</option>
+          </select>
+        </div>
+        <div class="row">
+          <input id="bu" placeholder="http://127.0.0.1:8000 或 https://openrouter.ai/api">
+          <input id="bk" type="password" placeholder="API Key（可选，仅加密存储不回显）">
+        </div>
+        <button class="btn" id="btnAddBe">保存并探测</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Traffic Inspector & Replay -->
+  <section id="s-tr" class="sec">
+    <div class="card">
+      <div class="flex between mb">
+        <b>实时流量抓包（Traffic Inspector）</b>
+        <div class="flex">
+          <button class="btn btn-g btn-sm" id="btnRefreshLogs">刷新</button>
+          <button class="btn btn-d btn-sm" id="btnClearLogs">清空日志</button>
+        </div>
+      </div>
+      <div class="row">
+        <input id="fSearch" placeholder="搜索模型、Prompt 或响应关键词...">
+        <select id="fProto">
+          <option value="">全部协议</option>
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic</option>
+          <option value="gemini">Gemini</option>
+        </select>
+        <div class="flex">
+          <label class="flex" style="gap:6px;font-size:13px"><input type="checkbox" id="fTools" style="width:auto"> 仅 Tool Call</label>
+          <label class="flex" style="gap:6px;font-size:13px"><input type="checkbox" id="fErr" style="width:auto"> 仅报错</label>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>协议</th><th>请求模型 → 路由目标</th><th>标记</th><th>状态</th><th>TTFT / 延迟</th><th>速度</th>
+            </tr>
+          </thead>
+          <tbody id="ltb"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Inspector Drawer -->
+    <div id="inspectorBox" class="card mt" style="display:none">
+      <div class="flex between mb">
+        <div class="flex">
+          <b id="inspTitle">请求详情</b>
+          <button class="btn btn-g btn-sm" id="btnViewParsed">结构化视图</button>
+          <button class="btn btn-g btn-sm" id="btnViewRaw">Raw JSON</button>
+          <button class="btn btn-g btn-sm" id="btnCopyCurl">复制 cURL</button>
+        </div>
+        <div class="flex">
+          <input id="replayModel" list="mlist" placeholder="选择回放对比的目标模型..." style="width:240px">
+          <button class="btn btn-sm" id="btnReplay">一键回放对比</button>
+        </div>
+      </div>
+
+      <div id="parsedView" class="grid g2">
+        <div>
+          <div class="kpi-label mb">Request 解析</div>
+          <div id="inspReqParsed"></div>
+        </div>
+        <div>
+          <div class="kpi-label mb">Response 解析</div>
+          <div id="inspResParsed"></div>
+        </div>
+      </div>
+
+      <div id="rawView" class="grid g2" style="display:none">
+        <div><div class="kpi-label mb">Raw Request JSON</div><pre id="lreq"></pre></div>
+        <div><div class="kpi-label mb">Raw Response JSON</div><pre id="lres"></pre></div>
+      </div>
+
+      <div id="replayResult" class="mt" style="display:none">
+        <div class="kpi-label mb">跨模型回放对比（Original vs Replay）</div>
+        <div class="grid g2">
+          <div class="diff-box">
+            <div class="flex between mb"><b id="cmpOrigTitle">Original</b><span class="badge b-off" id="cmpOrigMeta"></span></div>
+            <pre id="cmpOrigText"></pre>
+          </div>
+          <div class="diff-box">
+            <div class="flex between mb"><b id="cmpNewTitle">Replay</b><span class="badge b-acc" id="cmpNewMeta"></span></div>
+            <pre id="cmpNewText"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Playground -->
+  <section id="s-pg" class="sec">
+    <div class="card">
+      <div class="row">
+        <select id="pp">
+          <option value="openai">OpenAI (/v1/chat/completions)</option>
+          <option value="anthropic">Anthropic (/v1/messages)</option>
+          <option value="gemini">Gemini (:generateContent / :streamGenerateContent)</option>
+        </select>
+        <input id="pm" list="mlist" placeholder="输入或选择模型 如 ollama/qwen2.5:7b">
+        <datalist id="mlist"></datalist>
+      </div>
+      <textarea id="pq" rows="4" placeholder="输入测试 Prompt..."></textarea>
+      <div class="flex mt">
+        <button class="btn" id="btnRunPg">发送测试</button>
+        <label class="flex" style="gap:6px;font-size:13px"><input type="checkbox" id="ps" checked style="width:auto"> 流式输出（SSE）</label>
+        <span id="pmeta" style="color:var(--muted);font-size:13px;font-family:var(--mono)"></span>
+      </div>
+      <div class="out mt" id="pout">等待发送请求...</div>
+    </div>
+  </section>
+
+  <!-- 4. Routes & Fallback -->
+  <section id="s-rt" class="sec">
+    <div class="grid g2">
+      <div class="card">
+        <div class="flex between mb">
+          <b>添加模型别名与自动兜底</b>
+          <button class="btn btn-g btn-sm" id="btnPresetClaude">填充 Claude Code 预设</button>
+        </div>
+        <div class="row">
+          <input id="ra" placeholder="请求别名 如 claude-sonnet-4-20250514">
+          <input id="rb" placeholder="主节点 如 ollama">
+          <input id="rm" placeholder="主模型 如 qwen2.5-coder:14b">
+        </div>
+        <div class="row">
+          <input id="rfb" placeholder="兜底节点（可选 如 openrouter）">
+          <input id="rfm" placeholder="兜底模型（可选 如 anthropic/claude-sonnet-4）">
+        </div>
+        <button class="btn" id="btnAddRt">保存路由</button>
+      </div>
+      <div class="card">
+        <b class="mb" style="display:block">当前路由与兜底表</b>
+        <table>
+          <thead><tr><th>别名</th><th>主路由</th><th>自动兜底</th><th></th></tr></thead>
+          <tbody id="rtb"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const O = location.origin;
+let logs = [];
+let selectedLog = null;
+let activeSnippet = 'claude';
+
+function esc(v){
+  return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+}
+
+function authHeaders(extra = {}){
+  const key = sessionStorage.getItem('wirellm_api_key') || '';
+  return key ? { ...extra, Authorization: 'Bearer ' + key } : { ...extra };
+}
+
+async function apiFetch(url, opts = {}){
+  const headers = authHeaders(opts.headers || {});
+  const res = await fetch(url, { ...opts, headers });
+  if(res.status === 401){
+    document.getElementById('authBar').style.display = 'block';
+    throw new Error('Unauthorized: please enter WIRELLM_API_KEY');
+  }
+  return res;
+}
+
+const SNIPPETS = {
+  claude: () => `# Claude Code 接入本地模型（同时自动抓包）\nexport ANTHROPIC_BASE_URL=${O}\nexport ANTHROPIC_AUTH_TOKEN=wirellm\nclaude`,
+  cursor: () => `# Cursor / Cline / Continue 设置 OpenAI Base URL：\nBase URL : ${O}/v1\nAPI Key  : wirellm`,
+  openai: () => `from openai import OpenAI\nclient = OpenAI(base_url="${O}/v1", api_key="wirellm")\nresp = client.chat.completions.create(model="ollama/qwen2.5:7b", messages=[{"role":"user","content":"Hello"}])`,
+  gemini: () => `# Gemini CLI / REST 接口\nexport GOOGLE_GEMINI_BASE_URL=${O}\ncurl -X POST "${O}/v1beta/models/ollama/qwen2.5:7b:generateContent" \\\n  -H "Content-Type: application/json" \\\n  -d '{"contents":[{"role":"user","parts":[{"text":"Hello"}]}]}'`
+};
+
+function renderSnippet(key){
+  activeSnippet = key;
+  document.getElementById('snippetBox').textContent = SNIPPETS[key]();
+  document.querySelectorAll('.sn-tab').forEach(b => {
+    b.className = b.dataset.sn === key ? 'btn btn-sm sn-tab' : 'btn btn-sm btn-g sn-tab';
+  });
+}
+
+function switchTab(id){
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+  document.getElementById('s-' + id).classList.add('active');
+  if(id === 'tr') loadLogs(); else loadOverview();
+}
+
+async function loadOverview(){
+  try{
+    const res = await apiFetch('/api/overview');
+    const d = await res.json();
+    document.getElementById('verBadge').textContent = 'v' + d.version;
+    const online = d.backends.filter(b => b.online);
+    const totalModels = online.reduce((n, b) => n + (b.models?.length || 0), 0);
+    document.getElementById('kOnline').textContent = `${online.length} / ${d.backends.length}`;
+    document.getElementById('kModels').textContent = `${totalModels} 个可用模型`;
+    document.getElementById('kTotal').textContent = d.stats.total_requests;
+    document.getElementById('kErrors').textContent = `${d.stats.error_count} 次报错`;
+    document.getElementById('kLat').textContent = `${d.stats.avg_latency_ms} ms`;
+    document.getElementById('kTtft').textContent = `平均 TTFT ${d.stats.avg_ttft_ms} ms`;
+    document.getElementById('kTps').textContent = `${d.stats.avg_tps} tok/s`;
+    document.getElementById('kTokens').textContent = `${(d.stats.total_prompt_tokens + d.stats.total_completion_tokens).toLocaleString()} tokens`;
+
+    const mlist = document.getElementById('mlist');
+    const opts = [];
+    d.routes.forEach(r => opts.push(`<option value="${esc(r.alias)}">`));
+    document.getElementById('beList').innerHTML = d.backends.map(b => {
+      (b.models || []).forEach(m => opts.push(`<option value="${esc(b.name + '/' + m)}">`));
+      const keyBadge = b.has_api_key ? '<span class="badge b-purp">KEY</span>' : '';
+      const delBtn = b.is_custom ? `<button class="btn btn-d btn-sm" data-del-be="${esc(b.name)}">删除</button>` : '';
+      return `<div style="border:1px solid var(--bd);border-radius:10px;padding:12px;background:var(--bg)">
+        <div class="flex between">
+          <div class="flex"><b>${esc(b.name)}</b> <small style="color:var(--muted);font-family:var(--mono)">${esc(b.base_url)}</small> ${keyBadge}</div>
+          <div class="flex">
+            <span class="badge ${b.online ? 'b-ok' : 'b-off'}">${b.online ? 'ONLINE ' + b.latency_ms + 'ms' : 'OFFLINE'}</span>
+            ${delBtn}
+          </div>
+        </div>
+        <div style="margin-top:6px;font-size:12px;color:var(--muted);font-family:var(--mono)">${(b.models || []).length ? esc(b.models.join(', ')) : esc(b.error || '未发现模型')}</div>
+      </div>`;
+    }).join('');
+    mlist.innerHTML = opts.join('');
+
+    document.getElementById('rtb').innerHTML = d.routes.length
+      ? d.routes.map(r => `<tr>
+          <td><code>${esc(r.alias)}</code></td>
+          <td><code>${esc(r.target_backend + '/' + r.target_model)}</code></td>
+          <td>${r.fallback_backend ? `<span class="badge b-warn">${esc(r.fallback_backend + '/' + r.fallback_model)}</span>` : '<span style="color:var(--muted)">-</span>'}</td>
+          <td><button class="btn btn-d btn-sm" data-del-rt="${esc(r.alias)}">删</button></td>
+        </tr>`).join('')
+      : '<tr><td colspan="4" style="color:var(--muted)">暂无路由规则，可直接通过 引擎名/模型名 调用</td></tr>';
+  }catch(err){
+    toast(err.message);
+  }
+}
+
+async function loadLogs(){
+  try{
+    const qs = new URLSearchParams({ limit: '80' });
+    const p = document.getElementById('fProto').value;
+    const s = document.getElementById('fSearch').value.trim();
+    if(p) qs.set('protocol', p);
+    if(s) qs.set('search', s);
+    if(document.getElementById('fTools').checked) qs.set('only_tools', 'true');
+    if(document.getElementById('fErr').checked) qs.set('only_errors', 'true');
+    const res = await apiFetch('/api/logs?' + qs.toString());
+    logs = (await res.json()).logs || [];
+    document.getElementById('ltb').innerHTML = logs.length
+      ? logs.map(l => {
+          const flags = [
+            l.stream ? '<span class="badge b-acc">SSE</span>' : '',
+            l.has_tool_calls ? '<span class="badge b-purp">TOOLS</span>' : '',
+            l.fallback_used ? '<span class="badge b-warn">FALLBACK</span>' : '',
+            l.replayed_from_id ? `<span class="badge b-ok">REPLAY #${l.replayed_from_id}</span>` : '',
+          ].join(' ');
+          const stClass = l.status_code >= 400 ? 'b-err' : 'b-ok';
+          const sel = selectedLog && selectedLog.id === l.id ? 'selected' : '';
+          return `<tr class="clickable ${sel}" data-log-id="${l.id}">
+            <td><code>#${l.id}</code></td>
+            <td><span class="badge b-off">${esc(l.protocol)}</span></td>
+            <td><code>${esc(l.requested_model)}</code> → <code>${esc(l.resolved_backend + '/' + l.resolved_model)}</code></td>
+            <td>${flags || '<span style="color:var(--muted)">-</span>'}</td>
+            <td><span class="badge ${stClass}">${l.status_code}</span></td>
+            <td>${l.ttft_ms ? l.ttft_ms + 'ms / ' : ''}${l.latency_ms}ms</td>
+            <td>${l.tokens_per_sec ? l.tokens_per_sec + ' tok/s' : '-'}</td>
+          </tr>`;
+        }).join('')
+      : '<tr><td colspan="7" style="color:var(--muted)">暂无抓包记录</td></tr>';
+  }catch(err){
+    toast(err.message);
+  }
+}
+
+function prettyJson(raw){
+  try{ return JSON.stringify(JSON.parse(raw), null, 2); }catch{ return raw || ''; }
+}
+
+function renderParsedRequest(proto, raw){
+  try{
+    const obj = JSON.parse(raw);
+    const blocks = [];
+    if(proto === 'anthropic' && obj.system){
+      blocks.push(`<div class="msg-block"><div class="msg-role">SYSTEM</div><div class="msg-text">${esc(typeof obj.system === 'string' ? obj.system : JSON.stringify(obj.system))}</div></div>`);
+    }
+    if(proto === 'gemini'){
+      (obj.contents || []).forEach(c => {
+        const txt = (c.parts || []).map(p => p.text || JSON.stringify(p)).join('\n');
+        blocks.push(`<div class="msg-block"><div class="msg-role">${esc(c.role || 'user')}</div><div class="msg-text">${esc(txt)}</div></div>`);
+      });
+    }else{
+      (obj.messages || []).forEach(m => {
+        const content = typeof m.content === 'string' ? m.content : JSON.stringify(m.content, null, 2);
+        blocks.push(`<div class="msg-block"><div class="msg-role">${esc(m.role)}</div><div class="msg-text">${esc(content)}</div></div>`);
+      });
+    }
+    if(Array.isArray(obj.tools) && obj.tools.length){
+      blocks.push(`<div class="tool-card">Declared Tools (${obj.tools.length}): ${esc(obj.tools.map(t => t.name || t.function?.name || 'fn').join(', '))}</div>`);
+    }
+    return blocks.join('') || '<div style="color:var(--muted)">无结构化消息</div>';
+  }catch{
+    return `<pre>${esc(raw)}</pre>`;
+  }
+}
+
+function renderParsedResponse(proto, raw){
+  try{
+    const obj = JSON.parse(raw);
+    const blocks = [];
+    if(obj.error){
+      return `<div class="msg-block" style="border-color:var(--err)"><div class="msg-role" style="color:var(--err)">ERROR</div><div class="msg-text">${esc(typeof obj.error === 'string' ? obj.error : JSON.stringify(obj.error, null, 2))}</div></div>`;
+    }
+    if(proto === 'anthropic'){
+      (obj.content || []).forEach(b => {
+        if(b.type === 'thinking') blocks.push(`<div class="msg-block"><div class="msg-role" style="color:var(--warn)">THINKING</div><div class="msg-text">${esc(b.thinking)}</div></div>`);
+        else if(b.type === 'text') blocks.push(`<div class="msg-block"><div class="msg-role">ASSISTANT</div><div class="msg-text">${esc(b.text)}</div></div>`);
+        else if(b.type === 'tool_use') blocks.push(`<div class="tool-card"><b>TOOL_USE: ${esc(b.name)}</b>\n${esc(JSON.stringify(b.input, null, 2))}</div>`);
+      });
+    }else if(proto === 'gemini'){
+      if(obj.streamed_content !== undefined){
+        blocks.push(`<div class="msg-block"><div class="msg-role">MODEL (STREAM)</div><div class="msg-text">${esc(obj.streamed_content)}</div></div>`);
+      }else{
+        const parts = obj.candidates?.[0]?.content?.parts || [];
+        parts.forEach(p => {
+          if(p.text) blocks.push(`<div class="msg-block"><div class="msg-role">MODEL</div><div class="msg-text">${esc(p.text)}</div></div>`);
+          if(p.functionCall) blocks.push(`<div class="tool-card"><b>FUNCTION_CALL: ${esc(p.functionCall.name)}</b>\n${esc(JSON.stringify(p.functionCall.args, null, 2))}</div>`);
+        });
+      }
+    }else{
+      if(obj.streamed_content !== undefined){
+        blocks.push(`<div class="msg-block"><div class="msg-role">ASSISTANT (STREAM)</div><div class="msg-text">${esc(obj.streamed_content)}</div></div>`);
+      }else{
+        const msg = obj.choices?.[0]?.message || {};
+        if(msg.reasoning_content) blocks.push(`<div class="msg-block"><div class="msg-role" style="color:var(--warn)">REASONING</div><div class="msg-text">${esc(msg.reasoning_content)}</div></div>`);
+        if(msg.content) blocks.push(`<div class="msg-block"><div class="msg-role">ASSISTANT</div><div class="msg-text">${esc(msg.content)}</div></div>`);
+        (msg.tool_calls || []).forEach(tc => {
+          blocks.push(`<div class="tool-card"><b>TOOL_CALL: ${esc(tc.function?.name)}</b>\n${esc(tc.function?.arguments)}</div>`);
+        });
+      }
+    }
+    return blocks.join('') || `<pre>${esc(prettyJson(raw))}</pre>`;
+  }catch{
+    return `<pre>${esc(raw)}</pre>`;
+  }
+}
+
+function openInspector(id){
+  selectedLog = logs.find(x => x.id === id);
+  if(!selectedLog) return;
+  document.getElementById('inspectorBox').style.display = 'block';
+  document.getElementById('replayResult').style.display = 'none';
+  document.getElementById('inspTitle').textContent = `请求 #${selectedLog.id} · ${selectedLog.protocol.toUpperCase()} · ${selectedLog.resolved_backend}/${selectedLog.resolved_model}`;
+  document.getElementById('lreq').textContent = prettyJson(selectedLog.request_json);
+  document.getElementById('lres').textContent = prettyJson(selectedLog.response_json);
+  document.getElementById('inspReqParsed').innerHTML = renderParsedRequest(selectedLog.protocol, selectedLog.request_json);
+  document.getElementById('inspResParsed').innerHTML = renderParsedResponse(selectedLog.protocol, selectedLog.response_json);
+  document.querySelectorAll('#ltb tr').forEach(tr => tr.classList.toggle('selected', Number(tr.dataset.logId) === id));
+}
+
+async function runReplay(){
+  if(!selectedLog) return;
+  const targetModel = document.getElementById('replayModel').value.trim();
+  if(!targetModel){ toast('请先输入或选择回放目标模型'); return; }
+  const btn = document.getElementById('btnReplay');
+  btn.disabled = true; btn.textContent = '回放中...';
+  try{
+    const res = await apiFetch('/api/replay', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ log_id: selectedLog.id, target_model: targetModel }),
+    });
+    const d = await res.json();
+    if(!res.ok) throw new Error(d.detail || 'Replay failed');
+    document.getElementById('replayResult').style.display = 'block';
+    document.getElementById('cmpOrigTitle').textContent = `#${d.original.id} · ${d.original.model}`;
+    document.getElementById('cmpOrigMeta').textContent = `HTTP ${d.original.status_code} · ${d.original.latency_ms}ms · ${d.original.tokens_per_sec} tok/s`;
+    document.getElementById('cmpOrigText').textContent = d.original.text || JSON.stringify(d.original.tool_calls, null, 2);
+
+    const deltaMs = (d.replay.latency_ms - d.original.latency_ms).toFixed(1);
+    const deltaSign = Number(deltaMs) > 0 ? '+' : '';
+    document.getElementById('cmpNewTitle').textContent = `#${d.replay.id} · ${d.replay.model}`;
+    document.getElementById('cmpNewMeta').textContent = `HTTP ${d.replay.status_code} · ${d.replay.latency_ms}ms (${deltaSign}${deltaMs}ms) · ${d.replay.tokens_per_sec} tok/s`;
+    document.getElementById('cmpNewText').textContent = d.replay.text || JSON.stringify(d.replay.tool_calls, null, 2);
+    toast('回放对比完成');
+    loadLogs();
+  }catch(err){
+    toast(err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = '一键回放对比';
+  }
+}
+
+async function runPlayground(){
+  const p = document.getElementById('pp').value;
+  const m = document.getElementById('pm').value.trim() || 'default';
+  const q = document.getElementById('pq').value.trim();
+  const st = document.getElementById('ps').checked;
+  if(!q) return;
+  const pout = document.getElementById('pout');
+  const pmeta = document.getElementById('pmeta');
+  pout.textContent = ''; pmeta.textContent = '请求中...';
+  const t0 = performance.now();
+  let ttft = null;
+  let url = '/v1/chat/completions';
+  let body = { model: m, messages: [{ role: 'user', content: q }], stream: st };
+  if(p === 'anthropic'){
+    url = '/v1/messages';
+    body = { model: m, max_tokens: 1024, messages: [{ role: 'user', content: q }], stream: st };
+  }else if(p === 'gemini'){
+    url = `/v1beta/models/${encodeURIComponent(m)}:${st ? 'streamGenerateContent' : 'generateContent'}`;
+    body = { contents: [{ role: 'user', parts: [{ text: q }] }] };
+  }
+  try{
+    const r = await apiFetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if(!r.ok){
+      pout.textContent = `HTTP ${r.status}: ` + await r.text();
+      pmeta.textContent = '失败';
+      return;
+    }
+    if(st){
+      const rd = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      while(true){
+        const { done, value } = await rd.read();
+        if(done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop() || '';
+        for(const line of lines){
+          if(!line.startsWith('data:')) continue;
+          const raw = line.slice(5).trim();
+          if(!raw || raw === '[DONE]') continue;
+          try{
+            const j = JSON.parse(raw);
+            let piece = '';
+            if(p === 'openai') piece = j.choices?.[0]?.delta?.content || '';
+            else if(p === 'anthropic') piece = j.delta?.text || j.delta?.thinking || '';
+            else piece = j.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if(piece){
+              if(ttft === null) ttft = performance.now() - t0;
+              pout.textContent += piece;
+            }
+          }catch{}
+        }
+      }
+    }else{
+      const j = await r.json();
+      if(p === 'openai') pout.textContent = j.choices?.[0]?.message?.content || JSON.stringify(j, null, 2);
+      else if(p === 'anthropic') pout.textContent = (j.content || []).map(b => b.text || b.thinking || JSON.stringify(b)).join('\n');
+      else pout.textContent = j.candidates?.[0]?.content?.parts?.map(x => x.text || JSON.stringify(x)).join('\n') || JSON.stringify(j, null, 2);
+    }
+    const total = (performance.now() - t0).toFixed(0);
+    pmeta.textContent = ttft !== null ? `TTFT ${ttft.toFixed(0)}ms · 总耗时 ${total}ms` : `完成 · ${total}ms`;
+  }catch(err){
+    pout.textContent = String(err);
+    pmeta.textContent = '异常';
+  }
+}
+
+// Event bindings
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+document.querySelectorAll('.sn-tab').forEach(btn => btn.addEventListener('click', () => renderSnippet(btn.dataset.sn)));
+document.getElementById('btnCopySnippet').addEventListener('click', () => {
+  navigator.clipboard?.writeText(document.getElementById('snippetBox').textContent);
+  toast('已复制到剪贴板');
+});
+document.getElementById('btnSaveKey').addEventListener('click', () => {
+  sessionStorage.setItem('wirellm_api_key', document.getElementById('authInput').value.trim());
+  document.getElementById('authBar').style.display = 'none';
+  loadOverview();
+});
+document.getElementById('btnScan').addEventListener('click', async () => {
+  await apiFetch('/api/discover', { method: 'POST' });
+  toast('引擎探测完成');
+  loadOverview();
+});
+document.getElementById('btnAddBe').addEventListener('click', async () => {
+  const name = document.getElementById('bn').value.trim();
+  const base_url = document.getElementById('bu').value.trim();
+  if(!name || !base_url){ toast('请填写节点名和地址'); return; }
+  await apiFetch('/api/backends', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name,
+      engine_type: document.getElementById('bt').value,
+      base_url,
+      api_key: document.getElementById('bk').value,
+    }),
+  });
+  document.getElementById('bn').value = '';
+  document.getElementById('bu').value = '';
+  document.getElementById('bk').value = '';
+  toast('节点已保存并探测');
+  loadOverview();
+});
+document.getElementById('beList').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-del-be]');
+  if(!btn) return;
+  await apiFetch('/api/backends/' + encodeURIComponent(btn.dataset.delBe), { method: 'DELETE' });
+  toast('已删除节点');
+  loadOverview();
+});
+document.getElementById('btnPresetClaude').addEventListener('click', () => {
+  document.getElementById('ra').value = 'claude-sonnet-4-20250514';
+  document.getElementById('rb').value = 'ollama';
+  document.getElementById('rm').value = 'qwen2.5-coder:14b';
+});
+document.getElementById('btnAddRt').addEventListener('click', async () => {
+  const alias = document.getElementById('ra').value.trim();
+  const target_backend = document.getElementById('rb').value.trim();
+  const target_model = document.getElementById('rm').value.trim();
+  if(!alias || !target_backend || !target_model){ toast('请补全别名、主节点和主模型'); return; }
+  await apiFetch('/api/routes', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      alias,
+      target_backend,
+      target_model,
+      fallback_backend: document.getElementById('rfb').value.trim(),
+      fallback_model: document.getElementById('rfm').value.trim(),
+    }),
+  });
+  ['ra','rb','rm','rfb','rfm'].forEach(id => document.getElementById(id).value = '');
+  toast('路由规则已保存');
+  loadOverview();
+});
+document.getElementById('rtb').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-del-rt]');
+  if(!btn) return;
+  await apiFetch('/api/routes/' + encodeURIComponent(btn.dataset.delRt), { method: 'DELETE' });
+  toast('路由已删除');
+  loadOverview();
+});
+document.getElementById('ltb').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-log-id]');
+  if(tr) openInspector(Number(tr.dataset.logId));
+});
+['fSearch','fProto','fTools','fErr'].forEach(id => {
+  document.getElementById(id).addEventListener(id === 'fSearch' ? 'input' : 'change', loadLogs);
+});
+document.getElementById('btnRefreshLogs').addEventListener('click', loadLogs);
+document.getElementById('btnClearLogs').addEventListener('click', async () => {
+  await apiFetch('/api/logs', { method: 'DELETE' });
+  document.getElementById('inspectorBox').style.display = 'none';
+  selectedLog = null;
+  toast('日志已清空');
+  loadLogs();
+});
+document.getElementById('btnViewParsed').addEventListener('click', () => {
+  document.getElementById('parsedView').style.display = 'grid';
+  document.getElementById('rawView').style.display = 'none';
+});
+document.getElementById('btnViewRaw').addEventListener('click', () => {
+  document.getElementById('parsedView').style.display = 'none';
+  document.getElementById('rawView').style.display = 'grid';
+});
+document.getElementById('btnCopyCurl').addEventListener('click', async () => {
+  if(!selectedLog) return;
+  const r = await apiFetch(`/api/logs/${selectedLog.id}/curl`);
+  const d = await r.json();
+  navigator.clipboard?.writeText(d.curl || '');
+  toast('已复制 cURL 命令');
+});
+document.getElementById('btnReplay').addEventListener('click', runReplay);
+document.getElementById('btnRunPg').addEventListener('click', runPlayground);
+
+renderSnippet('claude');
+loadOverview();
+</script>
+</body>
+</html>

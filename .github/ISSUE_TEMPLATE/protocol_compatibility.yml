@@ -1,0 +1,23 @@
+name: Protocol Compatibility Request
+description: Report a missing field or streaming edge case in OpenAI / Anthropic / Gemini translation
+title: "[Protocol]: "
+labels: ["protocol", "enhancement"]
+body:
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Target Protocol
+      options:
+        - Anthropic Messages API (/v1/messages)
+        - OpenAI Chat Completions / Responses API
+        - Gemini REST API (/v1beta/models)
+        - Local Engine Discovery
+    validations:
+      required: true
+  - type: textarea
+    id: payload
+    attributes:
+      label: Sample Request / SSE Chunk
+      description: Share the exact request schema or SSE event sequence so we can add a contract test fixture.
+    validations:
+      required: true
