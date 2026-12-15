@@ -161,6 +161,8 @@ pre,.out{background:var(--bg);border:1px solid var(--bd);border-radius:8px;paddi
       <div class="flex between mb">
         <b>实时流量抓包（Traffic Inspector）</b>
         <div class="flex">
+          <button class="btn btn-g btn-sm" id="btnExportJsonl">导出 JSONL</button>
+          <button class="btn btn-g btn-sm" id="btnExportMd">导出 Markdown</button>
           <button class="btn btn-g btn-sm" id="btnRefreshLogs">刷新</button>
           <button class="btn btn-d btn-sm" id="btnClearLogs">清空日志</button>
         </div>
@@ -706,6 +708,33 @@ document.getElementById('ltb').addEventListener('click', (e) => {
   document.getElementById(id).addEventListener(id === 'fSearch' ? 'input' : 'change', loadLogs);
 });
 document.getElementById('btnRefreshLogs').addEventListener('click', loadLogs);
+async function exportLogs(fmt){
+  try{
+    const qs = new URLSearchParams({ format: fmt, limit: '200' });
+    const p = document.getElementById('fProto').value;
+    const s = document.getElementById('fSearch').value.trim();
+    if(p) qs.set('protocol', p);
+    if(s) qs.set('search', s);
+    if(document.getElementById('fTools').checked) qs.set('only_tools', 'true');
+    if(document.getElementById('fErr').checked) qs.set('only_errors', 'true');
+    const r = await apiFetch('/api/logs/export?' + qs.toString());
+    if(!r.ok) throw new Error('Export failed: HTTP ' + r.status);
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fmt === 'jsonl' ? 'wirellm-traces.jsonl' : 'wirellm-traces.md';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('已导出 ' + a.download);
+  }catch(err){
+    toast(err.message);
+  }
+}
+document.getElementById('btnExportJsonl').addEventListener('click', () => exportLogs('jsonl'));
+document.getElementById('btnExportMd').addEventListener('click', () => exportLogs('markdown'));
 document.getElementById('btnClearLogs').addEventListener('click', async () => {
   await apiFetch('/api/logs', { method: 'DELETE' });
   document.getElementById('inspectorBox').style.display = 'none';

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wirellm"
-version = "0.1.0"
+version = "0.1.1"
 description = "Zero-config local AI gateway & DevTools inspector — bridge Ollama, LM Studio, llama.cpp, vLLM & MLX to OpenAI, Anthropic & Gemini clients with live traffic inspection and 1-click model replay."
 readme = "README.md"
 license = { text = "MIT" }

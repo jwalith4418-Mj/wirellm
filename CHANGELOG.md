@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-15
+
+### Added
+- `GET /api/logs/export?format=jsonl|markdown` endpoint supporting protocol, search, tool-call, and error filters (#2).
+- One-click **Export JSONL** and **Export Markdown** buttons in the Traffic Inspector toolbar (#2).
+- High-resolution DevTools dashboard screenshots in README.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
