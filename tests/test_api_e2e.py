@@ -238,3 +238,52 @@ def test_gemini_streaming_endpoint(client: TestClient) -> None:
         assert resp.status_code == 200
         assert "Hello " in resp.text
         assert "Gemini" in resp.text
+
+
+def test_export_logs_as_jsonl_and_markdown(client: TestClient) -> None:
+    with respx.mock(assert_all_called=False) as mock:
+        mock.post("http://127.0.0.1:11434/v1/chat/completions").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "model": "qwen2.5-coder:14b",
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {"role": "assistant", "content": "Export check OK"},
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 14, "completion_tokens": 6},
+                },
+            )
+        )
+        r = client.post(
+            "/v1/messages",
+            json={
+                "model": "ollama/qwen2.5-coder:14b",
+                "max_tokens": 128,
+                "messages": [{"role": "user", "content": "Test export trace"}],
+            },
+        )
+        assert r.status_code == 200
+
+    # JSONL 导出
+    jsonl_resp = client.get("/api/logs/export?format=jsonl&protocol=anthropic")
+    assert jsonl_resp.status_code == 200
+    assert "wirellm-traces.jsonl" in jsonl_resp.headers["content-disposition"]
+    lines = [ln for ln in jsonl_resp.text.splitlines() if ln.strip()]
+    assert len(lines) == 1
+    assert '"protocol": "anthropic"' in lines[0]
+    assert "Export check OK" in lines[0]
+
+    # Markdown 导出
+    md_resp = client.get("/api/logs/export?format=markdown")
+    assert md_resp.status_code == 200
+    assert "wirellm-traces.md" in md_resp.headers["content-disposition"]
+    assert "# WireLLM Traffic Export (1 requests)" in md_resp.text
+    assert "ollama/qwen2.5-coder:14b" in md_resp.text
+
+    # 非法格式报错 400
+    bad = client.get("/api/logs/export?format=xml")
+    assert bad.status_code == 400
+

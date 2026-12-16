@@ -8,8 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Discover SGLang, TabbyAPI, and LocalAI through their OpenAI-compatible model lists (#4).
 
-- Discover SGLang, TabbyAPI and LocalAI through their OpenAI-compatible model lists.
+## [0.1.1] - 2026-12-15
+
+### Added
+- `GET /api/logs/export?format=jsonl|markdown` endpoint supporting protocol, search, tool-call, and error filters (#2).
+- One-click **Export JSONL** and **Export Markdown** buttons in the Traffic Inspector toolbar (#2).
+- High-resolution DevTools dashboard screenshots in README.
 
 ## [0.1.0] - 2026-12-14
 

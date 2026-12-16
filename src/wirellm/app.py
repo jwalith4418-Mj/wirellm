@@ -14,7 +14,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from wirellm import __version__
@@ -106,6 +106,48 @@ def _extract_readable_output(protocol: str, payload: dict[str, Any]) -> tuple[st
         return "\n".join(texts), tools
 
     return "", tools
+
+
+def _format_logs_as_jsonl(logs: list[dict[str, Any]]) -> str:
+    """将抓包日志序列化为 JSONL（每行一条完整记录，便于评测或微调导入）。"""
+    lines: list[str] = []
+    for log in logs:
+        entry = dict(log)
+        for field in ("request_json", "response_json"):
+            raw = entry.get(field, "{}")
+            try:
+                entry[field[:-5]] = json.loads(raw)
+            except Exception:
+                entry[field[:-5]] = raw
+            entry.pop(field, None)
+        lines.append(json.dumps(entry, ensure_ascii=False))
+    return "\n".join(lines) + ("\n" if lines else "")
+
+
+def _format_logs_as_markdown(logs: list[dict[str, Any]]) -> str:
+    """将抓包日志格式化为易于阅读和提交 Issue 的 Markdown 报告。"""
+    chunks = [f"# WireLLM Traffic Export ({len(logs)} requests)\n"]
+    for log in logs:
+        flags: list[str] = []
+        if log.get("stream"):
+            flags.append("SSE")
+        if log.get("has_tool_calls"):
+            flags.append("TOOLS")
+        if log.get("fallback_used"):
+            flags.append("FALLBACK")
+        if log.get("replayed_from_id"):
+            flags.append(f"REPLAY #{log['replayed_from_id']}")
+        flag_str = f" · {' / '.join(flags)}" if flags else ""
+        chunks.append(
+            f"## Request #{log['id']} — `{log['protocol'].upper()}` "
+            f"`{log['requested_model']}` → `{log['resolved_backend']}/{log['resolved_model']}`\n\n"
+            f"- **Status**: `{log['status_code']}`{flag_str}\n"
+            f"- **Timing**: TTFT `{log['ttft_ms']} ms` · Latency `{log['latency_ms']} ms` · Speed `{log['tokens_per_sec']} tok/s`\n"
+            f"- **Tokens**: prompt `{log['prompt_tokens']}` · completion `{log['completion_tokens']}`\n\n"
+            f"### Request\n```json\n{log['request_json']}\n```\n\n"
+            f"### Response\n```json\n{log['response_json']}\n```\n"
+        )
+    return "\n---\n\n".join(chunks)
 
 
 def _load_dashboard_html() -> str:
@@ -278,6 +320,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 only_tools=only_tools,
             )
         }
+
+    @app.get("/api/logs/export")
+    async def api_export_logs(
+        request: Request,
+        format: str = "jsonl",
+        limit: int = 200,
+        protocol: str | None = None,
+        search: str | None = None,
+        only_errors: bool = False,
+        only_tools: bool = False,
+    ) -> PlainTextResponse:
+        check_auth(request)
+        fmt = format.lower().strip()
+        if fmt not in ("jsonl", "markdown", "md"):
+            raise HTTPException(
+                status_code=400, detail="Unsupported format. Use 'jsonl' or 'markdown'."
+            )
+        logs = storage.list_logs(
+            limit=limit,
+            protocol=protocol or None,
+            search=search or None,
+            only_errors=only_errors,
+            only_tools=only_tools,
+        )
+        if fmt == "jsonl":
+            return PlainTextResponse(
+                content=_format_logs_as_jsonl(logs),
+                media_type="application/x-ndjson; charset=utf-8",
+                headers={"Content-Disposition": 'attachment; filename="wirellm-traces.jsonl"'},
+            )
+        return PlainTextResponse(
+            content=_format_logs_as_markdown(logs),
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="wirellm-traces.md"'},
+        )
 
     @app.get("/api/logs/{log_id}")
     async def api_log_detail(log_id: int, request: Request) -> dict[str, Any]:
